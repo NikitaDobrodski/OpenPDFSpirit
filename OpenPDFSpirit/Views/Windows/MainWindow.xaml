@@ -58,7 +58,117 @@
             Grid.Row="0"
             CloseWindowByDoubleClickOnIcon="True">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/wpfui-icon-256.png" />
+                <ui:ImageIcon>
+                    <ui:ImageIcon.Source>
+                        <DrawingImage>
+                            <DrawingImage.Drawing>
+                                <DrawingGroup>
+                                    <!--  Тело таблички — глиняный цвет  -->
+                                    <GeometryDrawing Brush="#CE9A4A">
+                                        <GeometryDrawing.Geometry>
+                                            <RectangleGeometry RadiusX="2" RadiusY="2" Rect="1,0.5,22,23" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <!--  Граница таблички  -->
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#7A4F15" Thickness="0.8" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <RectangleGeometry RadiusX="2" RadiusY="2" Rect="1,0.5,22,23" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <!--  Блик сверху — эффект объёма  -->
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#E8C070" Thickness="0.6" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <LineGeometry StartPoint="3,1.5" EndPoint="21,1.5" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+
+                                    <!--  Ряд 1: горизонтальный клин + тонкие линии  -->
+                                    <GeometryDrawing Brush="#3D1E00">
+                                        <GeometryDrawing.Geometry>
+                                            <PathGeometry Figures="M 3,4.5 L 3,8 L 9,6.25 Z" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#3D1E00" Thickness="0.8" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <LineGeometry StartPoint="3,8" EndPoint="9,8" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#6B3E10" Thickness="0.6" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <LineGeometry StartPoint="11,5.5" EndPoint="21,5.5" />
+                                                <LineGeometry StartPoint="11,7" EndPoint="21,7" />
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+
+                                    <!--  Ряд 2: вертикальный клин + горизонтальный клин  -->
+                                    <GeometryDrawing Brush="#3D1E00">
+                                        <GeometryDrawing.Geometry>
+                                            <PathGeometry Figures="M 3.5,10.5 L 6.5,10.5 L 5,15.5 Z" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing Brush="#3D1E00">
+                                        <GeometryDrawing.Geometry>
+                                            <PathGeometry Figures="M 9,10.5 L 9,13.5 L 15,12 Z" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#3D1E00" Thickness="0.8" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <LineGeometry StartPoint="9,13.5" EndPoint="15,13.5" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#6B3E10" Thickness="0.6" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <LineGeometry StartPoint="17,11.5" EndPoint="21,11.5" />
+                                                <LineGeometry StartPoint="17,13" EndPoint="21,13" />
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+
+                                    <!--  Ряд 3: нижние строки  -->
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#6B3E10" Thickness="0.7" />
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <LineGeometry StartPoint="3,17.5" EndPoint="21,17.5" />
+                                                <LineGeometry StartPoint="3,19.5" EndPoint="17,19.5" />
+                                                <LineGeometry StartPoint="3,21.5" EndPoint="12,21.5" />
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <!--  Маленький клин в ряду 3  -->
+                                    <GeometryDrawing Brush="#3D1E00">
+                                        <GeometryDrawing.Geometry>
+                                            <PathGeometry Figures="M 3,17.5 L 3,19.5 L 6,18.5 Z" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingImage.Drawing>
+                        </DrawingImage>
+                    </ui:ImageIcon.Source>
+                </ui:ImageIcon>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
     </Grid>

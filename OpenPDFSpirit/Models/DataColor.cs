@@ -1,9 +1,9 @@
-﻿using System.Windows.Media;
+﻿using WpfBrush = System.Windows.Media.Brush;
 
 namespace OpenPDFSpirit.Models
 {
     public struct DataColor
     {
-        public Brush Color { get; set; }
+        public WpfBrush Color { get; set; }
     }
 }

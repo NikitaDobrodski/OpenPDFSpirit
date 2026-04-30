@@ -24,6 +24,7 @@ namespace OpenPDFSpirit
                 services.AddNavigationViewPageProvider();
 
                 services.AddSingleton<DatabaseService>();
+                services.AddSingleton<SettingsService>();
 
                 services.AddHostedService<ApplicationHostService>();
 
@@ -34,17 +35,21 @@ namespace OpenPDFSpirit
                 services.AddSingleton<INavigationWindow, MainWindow>();
                 services.AddSingleton<MainWindowViewModel>();
 
+                services.AddSingleton<BookMetadataService>();
+                services.AddSingleton<CoverService>();
+
+                services.AddSingleton<EpubReaderService>();
+                services.AddSingleton<Fb2ReaderService>();
+                services.AddSingleton<TxtReaderService>();
+
                 services.AddSingleton<DashboardPage>();
                 services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<DataPage>();
                 services.AddSingleton<DataViewModel>();
                 services.AddSingleton<SettingsPage>();
                 services.AddSingleton<SettingsViewModel>();
-
-                // ── Добавлено ──────────────────────────────
                 services.AddSingleton<ReaderPage>();
                 services.AddSingleton<ReaderViewModel>();
-                // ───────────────────────────────────────────
             }).Build();
 
         public static IServiceProvider Services
@@ -55,6 +60,14 @@ namespace OpenPDFSpirit
         private async void OnStartup(object sender, StartupEventArgs e)
         {
             await _host.StartAsync();
+
+            var settings = _host.Services.GetRequiredService<SettingsService>();
+            settings.Load();
+
+            var theme = settings.Theme == "Dark"
+                ? Wpf.Ui.Appearance.ApplicationTheme.Dark
+                : Wpf.Ui.Appearance.ApplicationTheme.Light;
+            Wpf.Ui.Appearance.ApplicationThemeManager.Apply(theme);
 
             var db = _host.Services.GetRequiredService<DatabaseService>();
             await db.InitAsync();

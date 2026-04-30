@@ -1,8 +1,10 @@
-﻿using SQLite;
+using CommunityToolkit.Mvvm.ComponentModel;
+using SQLite;
+using System.IO;
 
 namespace OpenPDFSpirit.Models;
 
-public class Book
+public partial class Book : ObservableObject
 {
     [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
@@ -12,4 +14,17 @@ public class Book
     public string Format { get; set; } = string.Empty; // "PDF" or "EPUB"
     public DateTime AddedAt { get; set; }
     public DateTime LastOpenedAt { get; set; }
+
+    [ObservableProperty]
+    private string? _coverPath;
+
+    // Имя папки, в которой лежит файл — используется для группировки по "полкам"
+    public string FolderName
+    {
+        get
+        {
+            var dir = Path.GetDirectoryName(FilePath);
+            return string.IsNullOrEmpty(dir) ? "—" : Path.GetFileName(dir) ?? "—";
+        }
+    }
 }

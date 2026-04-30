@@ -6,6 +6,7 @@
     xmlns:local="clr-namespace:OpenPDFSpirit.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:OpenPDFSpirit.ViewModels.Pages"
     Title="Библиотека"
     d:DataContext="{d:DesignInstance local:DashboardPage,
                                      IsDesignTimeCreatable=False}"
@@ -23,24 +24,59 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  Заголовок + кнопка добавить  -->
+        <!--  Заголовок + поиск + сортировка + кнопки  -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <TextBlock
                 Grid.Column="0"
+                VerticalAlignment="Center"
                 FontSize="24"
                 FontWeight="SemiBold"
                 Text="Моя библиотека" />
 
-            <ui:Button
+            <ui:TextBox
                 Grid.Column="1"
-                Command="{Binding ViewModel.AddBookCommand}"
-                Content="Добавить книгу"
-                Icon="Add24" />
+                MaxWidth="360"
+                Margin="16,0"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Center"
+                Icon="Search24"
+                PlaceholderText="Поиск по названию или автору"
+                Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+            <ComboBox
+                Grid.Column="2"
+                Width="180"
+                Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                SelectedValue="{Binding ViewModel.CurrentSort}"
+                SelectedValuePath="Tag">
+                <ComboBoxItem Content="По названию" Tag="{x:Static vm:SortMode.Title}" />
+                <ComboBoxItem Content="По автору" Tag="{x:Static vm:SortMode.Author}" />
+                <ComboBoxItem Content="По дате добавления" Tag="{x:Static vm:SortMode.AddedAt}" />
+                <ComboBoxItem Content="По дате открытия" Tag="{x:Static vm:SortMode.LastOpenedAt}" />
+            </ComboBox>
+
+            <StackPanel
+                Grid.Column="3"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ViewModel.AddFolderCommand}"
+                    Content="Добавить папку"
+                    Icon="FolderAdd24" />
+                <ui:Button
+                    Command="{Binding ViewModel.AddBookCommand}"
+                    Content="Добавить книгу"
+                    Icon="Add24" />
+            </StackPanel>
         </Grid>
 
         <!--  Пустое состояние  -->
@@ -61,9 +97,43 @@
                 Text="Библиотека пуста. Добавьте первую книгу." />
         </StackPanel>
 
-        <!--  Список книг  -->
+        <!--  Список книг, сгруппированных по папкам (полкам)  -->
         <ScrollViewer Grid.Row="2">
-            <ItemsControl ItemsSource="{Binding ViewModel.Books}">
+            <ItemsControl x:Name="BooksItemsControl">
+                <ItemsControl.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <Grid Margin="8,20,8,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel
+                                        Grid.Column="0"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal">
+                                        <ui:SymbolIcon
+                                            Margin="0,0,6,0"
+                                            FontSize="16"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Symbol="Folder24" />
+                                        <TextBlock
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding Name}"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Separator
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ItemsControl.GroupStyle>
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <WrapPanel Orientation="Horizontal" />
@@ -83,19 +153,35 @@
                                     <ContentPresenter />
                                 </ControlTemplate>
                             </Button.Template>
-                            <ui:Card Width="180" Margin="8">
+                            <ui:Card
+                                Width="180"
+                                Margin="8"
+                                MouseRightButtonUp="Card_MouseRightButtonUp"
+                                Tag="{Binding}">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="120" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <ui:SymbolIcon
-                                        Grid.Row="0"
-                                        HorizontalAlignment="Center"
-                                        FontSize="48"
-                                        Symbol="Book24" />
+                                    <!--  Обложка: изображение или иконка-заглушка  -->
+                                    <Grid Grid.Row="0">
+                                        <Border
+                                            ClipToBounds="True"
+                                            CornerRadius="4"
+                                            Visibility="{Binding CoverPath, Converter={StaticResource NullToVisibilityConverter}}">
+                                            <Image
+                                                Stretch="UniformToFill"
+                                                Source="{Binding CoverPath, Converter={StaticResource FilePathToImageConverter}}" />
+                                        </Border>
+                                        <ui:SymbolIcon
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontSize="48"
+                                            Symbol="Book24"
+                                            Visibility="{Binding CoverPath, Converter={StaticResource NullToHiddenConverter}}" />
+                                    </Grid>
 
                                     <TextBlock
                                         Grid.Row="1"

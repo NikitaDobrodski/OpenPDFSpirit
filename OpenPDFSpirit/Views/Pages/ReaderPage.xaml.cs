@@ -1,8 +1,15 @@
-﻿using Microsoft.Web.WebView2.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Web.WebView2.Core;
+using OpenPDFSpirit.Models;
+using OpenPDFSpirit.Services;
 using OpenPDFSpirit.ViewModels.Pages;
 using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using Wpf.Ui.Abstractions.Controls;
+using WpfKey = System.Windows.Input.Key;
+using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace OpenPDFSpirit.Views.Pages
 {
@@ -10,7 +17,19 @@ namespace OpenPDFSpirit.Views.Pages
     {
         public ReaderViewModel ViewModel { get; }
         private bool _webViewInitialized = false;
-        private string? _currentPdfPath;
+
+        private const string SelectionScript = """
+            (function() {
+                if (window._selectionListenerAdded) return;
+                window._selectionListenerAdded = true;
+                document.addEventListener('mouseup', function() {
+                    var sel = window.getSelection().toString().trim();
+                    if (sel.length > 0) {
+                        window.chrome.webview.postMessage(JSON.stringify({ type: 'selection', text: sel }));
+                    }
+                });
+            })();
+            """;
 
         public ReaderPage(ReaderViewModel viewModel)
         {
@@ -18,6 +37,23 @@ namespace OpenPDFSpirit.Views.Pages
             DataContext = this;
             InitializeComponent();
             Loaded += OnLoaded;
+            KeyDown += OnKeyDown;
+        }
+
+        private void OnKeyDown(object sender, WpfKeyEventArgs e)
+        {
+            if (!ViewModel.HasChapters) return;
+
+            if (e.Key == WpfKey.Right || e.Key == WpfKey.Down)
+            {
+                ViewModel.NextPageCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == WpfKey.Left || e.Key == WpfKey.Up)
+            {
+                ViewModel.PrevPageCommand.Execute(null);
+                e.Handled = true;
+            }
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -26,8 +62,7 @@ namespace OpenPDFSpirit.Views.Pages
             {
                 var userDataFolder = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "OpenPDFSpirit", "WebView2"
-                );
+                    "OpenPDFSpirit", "WebView2");
 
                 var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
                 await PdfWebView.EnsureCoreWebView2Async(env);
@@ -36,30 +71,100 @@ namespace OpenPDFSpirit.Views.Pages
                 PdfWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 PdfWebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
-                PdfWebView.CoreWebView2.NewWindowRequested += (s, args) =>
+                PdfWebView.CoreWebView2.NewWindowRequested += (s, args) => args.Handled = true;
+
+                PdfWebView.CoreWebView2.DocumentTitleChanged += async (s, args) =>
                 {
-                    args.Handled = true;
+                    var title = PdfWebView.CoreWebView2.DocumentTitle;
+                    var match = Regex.Match(title, @"\((\d+) of (\d+)\)");
+                    if (match.Success)
+                    {
+                        var current = int.Parse(match.Groups[1].Value);
+                        var total = int.Parse(match.Groups[2].Value);
+                        await SaveProgressAsync(current, total);
+                    }
                 };
 
-                PdfWebView.CoreWebView2.NavigationCompleted += (s, args) =>
+                PdfWebView.CoreWebView2.NavigationCompleted += async (s, args) =>
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        args.IsSuccess ? "Nav OK" : $"Nav failed: {args.WebErrorStatus}");
+                    if (args.IsSuccess && ViewModel.Mode != ReaderMode.Pdf)
+                        await PdfWebView.CoreWebView2.ExecuteScriptAsync(SelectionScript);
+                };
+
+                PdfWebView.CoreWebView2.WebMessageReceived += (s, args) =>
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(args.WebMessageAsJson);
+                        var root = doc.RootElement;
+                        if (root.TryGetProperty("type", out var typeProp) &&
+                            typeProp.GetString() == "selection" &&
+                            root.TryGetProperty("text", out var textProp))
+                        {
+                            var text = textProp.GetString() ?? string.Empty;
+                            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                ViewModel.SelectedText = text;
+                                ViewModel.IsBookmarksPanelOpen = true;
+                                ViewModel.CurrentTab = SidebarTab.Annotations;
+                            });
+                        }
+                    }
+                    catch { }
+                };
+
+                ViewModel.PageHtmlChanged += html =>
+                {
+                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        if (html is not null)
+                            PdfWebView.NavigateToString(html);
+                    });
+                };
+
+                ViewModel.PdfPageNavigationRequested += page =>
+                {
+                    if (ViewModel.CurrentBook is null) return;
+                    var fileUri = new Uri(ViewModel.CurrentBook.FilePath).AbsoluteUri;
+                    PdfWebView.Source = new Uri($"{fileUri}#page={page}");
                 };
 
                 _webViewInitialized = true;
             }
 
             if (ViewModel.CurrentBook is not null)
-                LoadPdf(ViewModel.CurrentBook.FilePath);
+                OpenBook(ViewModel.CurrentBook);
         }
 
-        public void LoadPdf(string filePath)
+        private void OpenBook(Book book)
         {
-            _currentPdfPath = filePath;
-            var fileUri = new Uri(filePath).AbsoluteUri;
-            System.Diagnostics.Debug.WriteLine($"Loading: {fileUri}");
-            PdfWebView.Source = new Uri(fileUri);
+            var html = ViewModel.GetCurrentHtml();
+            if (html is not null)
+            {
+                PdfWebView.NavigateToString(html);
+            }
+            else
+            {
+                var fileUri = new Uri(book.FilePath).AbsoluteUri;
+                PdfWebView.Source = new Uri(fileUri);
+            }
+        }
+
+        private async Task SaveProgressAsync(int currentPage, int totalPages)
+        {
+            if (ViewModel.CurrentBook is null) return;
+
+            ViewModel.CurrentPage = currentPage;
+            ViewModel.TotalPages = totalPages;
+
+            var db = App.Services.GetRequiredService<DatabaseService>();
+            await db.SaveProgressAsync(new ReadingProgress
+            {
+                BookId = ViewModel.CurrentBook.Id,
+                CurrentPage = currentPage,
+                TotalPages = totalPages,
+                LastReadAt = DateTime.Now
+            });
         }
     }
 }

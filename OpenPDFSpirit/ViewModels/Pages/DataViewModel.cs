@@ -1,6 +1,7 @@
 ﻿using OpenPDFSpirit.Models;
 using System.Windows.Media;
 using Wpf.Ui.Abstractions.Controls;
+using WpfColor = System.Windows.Media.Color;
 
 namespace OpenPDFSpirit.ViewModels.Pages
 {
@@ -31,7 +32,7 @@ namespace OpenPDFSpirit.ViewModels.Pages
                     new DataColor
                     {
                         Color = new SolidColorBrush(
-                            Color.FromArgb(
+                            WpfColor.FromArgb(
                                 (byte)200,
                                 (byte)random.Next(0, 250),
                                 (byte)random.Next(0, 250),
@@ -42,7 +43,6 @@ namespace OpenPDFSpirit.ViewModels.Pages
                 );
 
             Colors = colorCollection;
-
             _isInitialized = true;
         }
     }
