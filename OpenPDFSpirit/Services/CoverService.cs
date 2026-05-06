@@ -8,17 +8,30 @@ using Windows.Storage.Streams;
 
 namespace OpenPDFSpirit.Services
 {
+    /// <summary>
+    /// Сервис для работы с обложками
+    /// </summary>
     public class CoverService
     {
+
+        /// <summary>
+        /// Частный путь к папке, где хранятся обложки книг
+        /// </summary>
         private static readonly string CoversDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "OpenPDFSpirit", "covers");
 
+        /// <summary>
+        /// Конструктор
+        /// </summary>
         public CoverService()
         {
             Directory.CreateDirectory(CoversDir);
         }
 
+        /// <summary>
+        ///     Получение обложки книги
+        /// </summary>
         public async Task<string?> GetOrCreateAsync(Book book)
         {
             var coverPath = CoverFilePath(book.Id);
@@ -34,6 +47,9 @@ namespace OpenPDFSpirit.Services
             };
         }
 
+        /// <summary>
+        ///     Получение пути к обложке
+        /// </summary>
         private static string CoverFilePath(int bookId) =>
             Path.Combine(CoversDir, $"{bookId}.png");
 
@@ -66,6 +82,9 @@ namespace OpenPDFSpirit.Services
             }
         }
 
+        /// <summary>
+        ///     Извлечение обложки из EPUB
+        /// </summary>
         private static string? GenerateEpubCover(int bookId, string filePath)
         {
             try
@@ -81,6 +100,9 @@ namespace OpenPDFSpirit.Services
             catch { return null; }
         }
 
+        /// <summary>
+        ///     Извлечение обложки из FB2
+        /// </summary>
         private static string? GenerateFb2Cover(int bookId, string filePath)
         {
             try

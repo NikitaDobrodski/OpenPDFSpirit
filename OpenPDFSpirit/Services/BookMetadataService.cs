@@ -6,8 +6,14 @@ using VersOne.Epub;
 
 namespace OpenPDFSpirit.Services
 {
+    /// <summary>
+    /// Сервис для извлечения метаданных из книг
+    /// </summary>
     public class BookMetadataService
     {
+        /// <summary>
+        /// Извлечение метаданных
+        /// </summary>
         public Book ExtractMetadata(string filePath)
         {
             var book = new Book
@@ -40,6 +46,9 @@ namespace OpenPDFSpirit.Services
             return book;
         }
 
+        /// <summary>
+        /// Извлечение метаданных из PDF
+        /// </summary>
         private static void ExtractPdfMetadata(Book book)
         {
             using var pdf = PdfDocument.Open(book.FilePath);
@@ -50,6 +59,9 @@ namespace OpenPDFSpirit.Services
                 book.Author = info.Author.Trim();
         }
 
+        /// <summary>
+        /// Извлечение метаданных из EPUB
+        /// </summary>
         private static void ExtractEpubMetadata(Book book)
         {
             using var epub = EpubReader.OpenBook(book.FilePath);
@@ -59,6 +71,9 @@ namespace OpenPDFSpirit.Services
                 book.Author = epub.Author.Trim();
         }
 
+        /// <summary>
+        /// Извлечение метаданных из FB2
+        /// </summary>
         private static void ExtractFb2Metadata(Book book)
         {
             var doc = XDocument.Load(book.FilePath);
